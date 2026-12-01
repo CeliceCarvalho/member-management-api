@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -6,6 +6,8 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.models.event import Event, Weekday
+from app.models.event_group import EventGroup
 from app.models.group import Group
 from app.models.group_participation import GroupParticipation
 from app.models.member import Member
@@ -81,6 +83,39 @@ def sync_group_members(db: Session, group_id: UUID, member_ids: list[UUID]) -> N
 def create_group(db: Session, group_data: GroupCreate) -> GroupResponse:
     validate_group_leaders(db, group_data.leader_id, group_data.co_leader_id)
 
+    event = None
+    if group_data.weekday and group_data.time is not None:
+        weekday_names = {
+            "segunda-feira": Weekday.MONDAY,
+            "terça-feira": Weekday.TUESDAY,
+            "quarta-feira": Weekday.WEDNESDAY,
+            "quinta-feira": Weekday.THURSDAY,
+            "sexta-feira": Weekday.FRIDAY,
+            "sábado": Weekday.SATURDAY,
+            "domingo": Weekday.SUNDAY,
+        }
+        weekday_value = group_data.weekday.strip()
+        try:
+            weekday = Weekday(weekday_names.get(weekday_value.lower(), weekday_value.upper()))
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Invalid group weekday.",
+            ) from exc
+
+        now = datetime.now()
+        days_ahead = (list(Weekday).index(weekday) - now.weekday()) % 7
+        if days_ahead == 0 and group_data.time.replace(tzinfo=None) <= now.time():
+            days_ahead = 7
+        event = Event(
+            name=group_data.name,
+            date=now.date() + timedelta(days=days_ahead),
+            start_time=group_data.time,
+            location=group_data.recurring_location,
+            recurring=True,
+            weekdays=[weekday],
+        )
+
     create_data = group_data.model_dump(exclude={"member_ids"})
     group = Group(**create_data)
     db.add(group)
@@ -88,6 +123,10 @@ def create_group(db: Session, group_data: GroupCreate) -> GroupResponse:
     try:
         db.flush()
         sync_group_members(db, group.id, group_data.member_ids)
+        if event is not None:
+            db.add(event)
+            db.flush()
+            db.add(EventGroup(event_id=event.id, group_id=group.id))
         db.commit()
     except IntegrityError as exc:
         db.rollback()
