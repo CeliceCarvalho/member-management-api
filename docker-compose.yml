@@ -6,8 +6,8 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql://member_management:member_management@db:5432/member_management
-      DIRECT_URL: postgresql://member_management:member_management@db:5432/member_management
+      DATABASE_URL: postgresql+psycopg2://member_management:member_management@db:5432/member_management
+      DIRECT_URL: postgresql+psycopg2://member_management:member_management@db:5432/member_management
       OCI_REGION: sa-saopaulo-1
       OCI_NAMESPACE: gr9zqu6hnhpb
       OCI_BUCKET_NAME: member-images
