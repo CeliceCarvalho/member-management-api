@@ -9,7 +9,7 @@ import oci
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 
-MAX_UPLOAD_SIZE = int(os.getenv("PROFILE_IMAGE_MAX_SIZE", str(5 * 1024 * 1024)))
+MAX_UPLOAD_SIZE = int(os.getenv("PROFILE_IMAGE_MAX_SIZE", str(10 * 1024 * 1024)))
 FINAL_IMAGE_SIZE = int(os.getenv("PROFILE_IMAGE_SIZE", "768"))
 WEBP_QUALITY = int(os.getenv("PROFILE_IMAGE_QUALITY", "82"))
 
@@ -25,7 +25,7 @@ def optimize_profile_image(content: bytes) -> bytes:
         raise InvalidProfileImageError("O arquivo esta vazio.")
 
     if len(content) > MAX_UPLOAD_SIZE:
-        raise InvalidProfileImageError("A imagem deve possuir no maximo 5 MB.")
+        raise InvalidProfileImageError(f"A imagem deve possuir no maximo {MAX_UPLOAD_SIZE / (1024 * 1024):g} MB.")
 
     try:
         with Image.open(io.BytesIO(content)) as original:
