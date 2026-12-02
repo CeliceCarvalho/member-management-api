@@ -1,4 +1,6 @@
+import asyncio
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,8 +11,21 @@ from app.routers.groups import router as groups_router
 from app.routers.members import router as members_router
 from app.routers.reports import router as reports_router
 from app.routers.uploads import router as uploads_router
+from app.services.recurrence import run_recurrence
 
-app = FastAPI(title="Member Management API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    stop = asyncio.Event()
+    task = asyncio.create_task(run_recurrence(stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        await task
+
+
+app = FastAPI(title="Member Management API", lifespan=lifespan)
 
 cors_origins = [
     origin.strip()
