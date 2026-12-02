@@ -47,7 +47,7 @@ async def build_member_create_from_request(request: Request) -> MemberCreate:
 
         payload = {
             "name": form.get("name"),
-            "tax_id": form.get("tax_id"),
+            "tax_id": normalize_optional_form_value(form.get("tax_id")),
             "birth_date": form.get("birth_date"),
             "phone": normalize_optional_form_value(form.get("phone")),
             "email": normalize_optional_form_value(form.get("email")),

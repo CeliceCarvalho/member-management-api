@@ -27,7 +27,7 @@ class Member(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
-    tax_id: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)
+    tax_id: Mapped[str | None] = mapped_column(String(30), unique=True, nullable=True, index=True)
     birth_date: Mapped[date] = mapped_column(Date, nullable=False)
     age: Mapped[int] = mapped_column(Integer, nullable=False)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)

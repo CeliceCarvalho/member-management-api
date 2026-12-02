@@ -14,7 +14,7 @@ class MemberPresence(str, Enum):
 
 class MemberBase(BaseModel):
     name: str
-    tax_id: str
+    tax_id: str | None = None
     birth_date: date
     phone: str | None = None
     email: EmailStr | None = None

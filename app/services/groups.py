@@ -170,6 +170,7 @@ def update_group(db: Session, group_id: UUID, group_data: GroupUpdate) -> GroupR
     try:
         if group_data.member_ids is not None:
             sync_group_members(db, group.id, group_data.member_ids)
+        db.flush()
         ensure_group_events(db, group.id)
         db.commit()
     except IntegrityError as exc:
